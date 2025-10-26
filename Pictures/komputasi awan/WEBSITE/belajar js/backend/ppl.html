@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login & Registrasi</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #1c6787;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+            width: 300px;
+            text-align: center;
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        input,
+        button {
+            width: 90%;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            font-size: 14px;
+        }
+
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        .toggle-link {
+            color: #007bff;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: underline;
+        }
+
+        .toggle-link:hover {
+            color: #0056b3;
+        }
+
+        .error {
+            color: red;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .success {
+            color: green;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        p {
+            color: #666;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container" id="loginBox">
+        <h2>Login</h2>
+        <input type="text" id="loginUser" placeholder="Username" />
+        <input type="password" id="loginPass" placeholder="Password" />
+        <button onclick="login()">Masuk</button>
+        <p id="loginMsg" class="error"></p>
+        <p>Belum punya akun? <span class="toggle-link" onclick="showRegister()">Daftar di sini</span></p>
+    </div>
+
+    <div class="container" id="registerBox" style="display:none;">
+        <h2>Registrasi</h2>
+        <input type="text" id="regUser" placeholder="Username baru" />
+        <input type="password" id="regPass" placeholder="Password" />
+        <input type="password" id="regPass2" placeholder="Konfirmasi Password" />
+        <button onclick="register()">Daftar</button>
+        <p id="regMsg" class="error"></p>
+        <p>Sudah punya akun? <span class="toggle-link" onclick="showLogin()">Login di sini</span></p>
+    </div>
+
+    <script>
+        // PERBAIKAN: Gunakan localhost karena browser mengakses dari luar container
+        const API_URL = "http://localhost:5000";
+
+        async function register() {
+            const user = document.getElementById("regUser").value.trim();
+            const pass = document.getElementById("regPass").value;
+            const pass2 = document.getElementById("regPass2").value;
+            const msg = document.getElementById("regMsg");
+
+            msg.textContent = "";
+            msg.className = "error";
+
+            if (!user || !pass || !pass2) {
+                msg.textContent = "Semua kolom harus diisi!";
+                return;
+            }
+            if (pass !== pass2) {
+                msg.textContent = "Password dan konfirmasi tidak sama!";
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_URL}/register`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username: user, password: pass }),
+                });
+
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error);
+
+                msg.className = "success";
+                msg.textContent = data.message;
+                setTimeout(() => showLogin(), 1500);
+            } catch (err) {
+                msg.className = "error";
+                msg.textContent = err.message || "Terjadi kesalahan saat registrasi";
+            }
+        }
+
+        async function login() {
+            const user = document.getElementById("loginUser").value.trim();
+            const pass = document.getElementById("loginPass").value;
+            const msg = document.getElementById("loginMsg");
+
+            msg.textContent = "";
+            msg.className = "error";
+
+            if (!user || !pass) {
+                msg.textContent = "Username dan password harus diisi!";
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_URL}/login`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username: user, password: pass }),
+                });
+
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error);
+
+                // Simpan user di sessionStorage
+                sessionStorage.setItem("loggedInUser", data.user);
+                alert("Login berhasil! Selamat datang, " + data.user);
+                window.location.href = "dashboard.html";
+            } catch (err) {
+                msg.className = "error";
+                msg.textContent = err.message || "Terjadi kesalahan saat login";
+            }
+        }
+
+        function showRegister() {
+            document.getElementById("loginBox").style.display = "none";
+            document.getElementById("registerBox").style.display = "block";
+        }
+
+        function showLogin() {
+            document.getElementById("registerBox").style.display = "none";
+            document.getElementById("loginBox").style.display = "block";
+        }
+    </script>
+</body>
+
+</html>
